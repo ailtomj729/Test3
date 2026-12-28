@@ -1,3 +1,4 @@
+
 name: Build SnakeOS APK automaticamente
 
 on:
@@ -38,10 +39,7 @@ jobs:
           java-version: '17'
 
       - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Instalar Android SDK 37
-        run: sdkmanager "platforms;android-37"
+        uses: android-actions/setup-android@v4
 
       - name: Compilar APK
         working-directory: source
