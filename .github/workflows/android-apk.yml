@@ -1,7 +1,10 @@
-name: Build SnakeOS APK
+name: Build SnakeOS APK automaticamente
 
 on:
-  workflow_dispatch:
+  push:
+    paths:
+      - 'snakeos.zip'
+      - '.github/workflows/android-apk.yml'
 
 permissions:
   contents: read
@@ -9,51 +12,45 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout repository
+      - name: Baixar arquivos do repositorio
         uses: actions/checkout@v4
 
-      - name: Check original ZIP
-        run: test -f snakeos.zip || (echo 'Coloque o arquivo original snakeos.zip na raiz do repositorio.' && exit 1)
+      - name: Verificar ZIP original
+        run: |
+          test -f snakeos.zip || (
+            echo "Arquivo snakeos.zip nao encontrado!"
+            exit 1
+          )
 
-      - name: Extract original project
+      - name: Extrair projeto
         run: |
           mkdir -p source
           unzip -q snakeos.zip -d source
           test -f source/settings.gradle.kts
           chmod +x source/gradlew
 
-      - name: Set up Java
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
+      - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install Android SDK 37
+      - name: Instalar Android SDK 37
         run: sdkmanager "platforms;android-37"
 
-      - name: Create debug signing key
-        working-directory: source
-        run: |
-          keytool -genkeypair -v \
-            -keystore debug.keystore \
-            -storepass android \
-            -alias androiddebugkey \
-            -keypass android \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
-
-      - name: Build debug APK
+      - name: Compilar APK
         working-directory: source
         run: ./gradlew --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
-          name: SnakeOS-debug-APK
+          name: SnakeOS-APK
           path: source/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
